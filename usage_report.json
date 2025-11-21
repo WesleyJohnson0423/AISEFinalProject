@@ -1,0 +1,67 @@
+{
+  "summary": {
+    "total_api_calls": 3,
+    "total_tokens": 14262,
+    "total_prompt_tokens": 8984,
+    "total_completion_tokens": 5278,
+    "total_cost": 0.5861999999999999,
+    "agent_stats": {
+      "planner_agent": {
+        "api_calls": 1,
+        "total_tokens": 2045,
+        "prompt_tokens": 1155,
+        "completion_tokens": 890
+      },
+      "code_agent": {
+        "api_calls": 1,
+        "total_tokens": 7516,
+        "prompt_tokens": 4555,
+        "completion_tokens": 2961
+      },
+      "test_agent": {
+        "api_calls": 1,
+        "total_tokens": 4701,
+        "prompt_tokens": 3274,
+        "completion_tokens": 1427
+      }
+    },
+    "provider_stats": {
+      "openai": {
+        "api_calls": 3,
+        "total_tokens": 14262
+      }
+    }
+  },
+  "detailed_records": [
+    {
+      "timestamp": "2025-11-21T15:36:29.112440",
+      "agent_id": "planner_agent",
+      "provider": "openai",
+      "model": "gpt-4o",
+      "prompt_tokens": 1155,
+      "completion_tokens": 890,
+      "total_tokens": 2045,
+      "cost": 0.08804999999999999
+    },
+    {
+      "timestamp": "2025-11-21T15:36:58.657511",
+      "agent_id": "code_agent",
+      "provider": "openai",
+      "model": "gpt-4o",
+      "prompt_tokens": 4555,
+      "completion_tokens": 2961,
+      "total_tokens": 7516,
+      "cost": 0.31431
+    },
+    {
+      "timestamp": "2025-11-21T15:37:42.998032",
+      "agent_id": "test_agent",
+      "provider": "openai",
+      "model": "gpt-4o",
+      "prompt_tokens": 3274,
+      "completion_tokens": 1427,
+      "total_tokens": 4701,
+      "cost": 0.18384
+    }
+  ]
+}

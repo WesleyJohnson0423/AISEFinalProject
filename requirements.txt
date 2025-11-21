@@ -1,0 +1,35 @@
+# AI Coder - Multi-Agent System with MCP
+# Requirements for the Final Project
+# Updated to use compatible versions with pre-built wheels
+
+# Core dependencies
+fastapi>=0.104.1
+uvicorn[standard]>=0.24.0
+pydantic>=2.8.0  # Updated to avoid Rust compilation issues
+python-dotenv>=1.0.0
+
+# LLM and AI
+openai>=1.3.0
+anthropic>=0.7.0
+
+# MCP (Model Context Protocol) - using custom implementation
+# Note: MCP is a protocol, we'll implement it as a communication layer
+
+# Web UI
+streamlit>=1.28.0
+
+# Utilities
+requests>=2.31.0
+aiohttp>=3.9.1
+python-multipart>=0.0.6
+
+# Code generation and testing
+pytest>=7.4.3
+pytest-cov>=4.1.0
+
+# Tracking and monitoring
+tiktoken>=0.5.1
+
+# Optional: Code formatting (uncomment if needed)
+# black>=23.11.0
+
