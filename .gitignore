@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Environment variables
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Generated code - Allow specific generated projects to be committed
+# generated_code/  # Commented out to allow committing generated projects
+# generated_tests/  # Commented out to allow committing generated tests
+*.pyc
+
+# But ignore cache and database files in generated projects
+generated_code/**/__pycache__/
+generated_code/**/*.db
+generated_code/**/*.sqlite
+generated_tests/**/__pycache__/
+generated_tests/**/*.db
+generated_tests/**/*.sqlite
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+*.pdf
+!requirements.txt
+

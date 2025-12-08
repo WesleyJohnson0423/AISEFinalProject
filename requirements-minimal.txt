@@ -1,0 +1,28 @@
+# AI Coder - Minimal Requirements (for easier installation)
+# Use this if the main requirements.txt has issues
+
+# Core dependencies - using latest compatible versions
+fastapi
+uvicorn[standard]
+pydantic>=2.8.0
+python-dotenv
+
+# LLM and AI
+openai
+anthropic
+
+# Web UI
+streamlit
+
+# Utilities
+requests
+aiohttp
+python-multipart
+
+# Code generation and testing
+pytest
+pytest-cov
+
+# Tracking and monitoring
+tiktoken
+

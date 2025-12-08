@@ -1,0 +1,9 @@
+"D:\Work\Python\Python312\python.exe" -m streamlit run ui/web_ui.py --server.headless true
+# 1. 进入生成的代码目录
+cd "D:\Project\AISE_FinalProject\generated_code\Daily Routine Tracker"
+
+# 2. 安装依赖（注意 -r 参数）
+D:\Work\Python\Python312\python.exe -m pip install -r requirements.txt
+
+# 3. 启动应用
+D:\Work\Python\Python312\python.exe src/main.py
