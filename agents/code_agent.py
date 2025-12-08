@@ -5,22 +5,24 @@ Student ID: 12583592
 
 This agent is responsible for generating executable code based on
 software descriptions and requirements.
+Uses MCP (Model Context Protocol) for external file operations.
 """
 
 from typing import Dict, Any
-from .base_agent import BaseAgent
+from .base_agent_v3 import BaseAgentV3
 import os
 
 
-class CodeAgent(BaseAgent):
+class CodeAgent(BaseAgentV3):
     """
     Agent specialized in generating executable code
+    Uses MCP for file operations (read/write through filesystem MCP server)
     """
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.output_dir = "generated_code"
-        os.makedirs(self.output_dir, exist_ok=True)
+        # Directory will be created when writing files via MCP
     
     async def handle_generate_code(self, params: Dict[str, Any], sender: str) -> Dict[str, Any]:
         """
@@ -516,7 +518,7 @@ IMPORTANT: Follow the code templates EXACTLY. Do not deviate from the patterns s
         )
         
         # Parse response and save files
-        generated_files = self._parse_and_save_code(response, project_name)
+        generated_files = await self._parse_and_save_code(response, project_name)
         
         return {
             "status": "success",
@@ -525,7 +527,7 @@ IMPORTANT: Follow the code templates EXACTLY. Do not deviate from the patterns s
             "output_dir": os.path.join(self.output_dir, project_name)
         }
     
-    def _parse_and_save_code(self, response: str, project_name: str) -> Dict[str, str]:
+    async def _parse_and_save_code(self, response: str, project_name: str) -> Dict[str, str]:
         """
         Parse LLM response and save code files
         
@@ -576,9 +578,8 @@ IMPORTANT: Follow the code templates EXACTLY. Do not deviate from the patterns s
                 "README.md": f"# {project_name}\n\nGenerated code for the project."
             }
         
-        # Save files
+        # Save files using MCP filesystem server
         project_dir = os.path.join(self.output_dir, project_name)
-        os.makedirs(project_dir, exist_ok=True)
         
         saved_files = {}
         for filepath, content in code_dict.items():
@@ -590,20 +591,42 @@ IMPORTANT: Follow the code templates EXACTLY. Do not deviate from the patterns s
             full_path = os.path.join(project_dir, filepath)
             # Normalize path (handles .. and .)
             full_path = os.path.normpath(full_path)
+            # Convert to forward slashes for MCP (cross-platform)
+            full_path = full_path.replace('\\', '/')
             
             # Ensure we're still within project_dir (security check)
-            if not os.path.commonpath([project_dir, full_path]) == project_dir:
+            project_dir_normalized = os.path.normpath(project_dir).replace('\\', '/')
+            if not full_path.startswith(project_dir_normalized):
                 print(f"[WARNING] Skipping file outside project directory: {filepath}")
                 continue
             
-            # Create directory if needed
-            os.makedirs(os.path.dirname(full_path), exist_ok=True)
+            # Create directory if needed (via MCP)
+            dir_path = os.path.dirname(full_path)
+            if dir_path and dir_path != project_dir:
+                try:
+                    await self.create_directory(dir_path)
+                except Exception as e:
+                    print(f"[WARNING] Could not create directory {dir_path}: {e}")
+                    # Continue anyway, MCP write_file may create parent directories
             
-            # Write file content
-            with open(full_path, 'w', encoding='utf-8') as f:
-                f.write(content)
-            
-            saved_files[filepath] = full_path
+            # Write file content using MCP
+            try:
+                result = await self.write_file(full_path, content)
+                if result.get('status') == 'success' or 'content' in result:
+                    saved_files[filepath] = full_path
+                else:
+                    print(f"[WARNING] Failed to write file {full_path}: {result}")
+            except Exception as e:
+                print(f"[ERROR] Failed to write file {full_path} via MCP: {e}")
+                # Fallback: try direct file write as last resort
+                try:
+                    os.makedirs(os.path.dirname(full_path), exist_ok=True)
+                    with open(full_path, 'w', encoding='utf-8') as f:
+                        f.write(content)
+                    saved_files[filepath] = full_path
+                    print(f"[INFO] Used fallback direct file write for {full_path}")
+                except Exception as fallback_error:
+                    print(f"[ERROR] Fallback also failed for {full_path}: {fallback_error}")
         
         return saved_files
     

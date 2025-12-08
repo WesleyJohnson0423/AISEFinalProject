@@ -1,6 +1,6 @@
 """
 User Interface Module
-Author: [Your Name]
-Student ID: [Your Student ID]
+Author: Jinghang Sun
+Student ID: 12583592
 """
 

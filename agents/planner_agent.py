@@ -4,15 +4,17 @@ Author: Jinghang Sun
 Student ID: 12583592
 
 This agent analyzes requirements and creates a development plan.
+Uses BaseAgentV3 for consistency (MCP access available if needed).
 """
 
 from typing import Dict, Any
-from .base_agent import BaseAgent
+from .base_agent_v3 import BaseAgentV3
 
 
-class PlannerAgent(BaseAgent):
+class PlannerAgent(BaseAgentV3):
     """
     Agent specialized in requirement analysis and planning
+    Uses BaseAgentV3 for consistency (MCP access available for future use)
     """
     
     async def handle_create_plan(self, params: Dict[str, Any], sender: str) -> Dict[str, Any]:

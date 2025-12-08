@@ -1,7 +1,7 @@
 """
 Web UI for AI Coder
-Author: [Your Name]
-Student ID: [Your Student ID]
+Author: Jinghang Sun
+Student ID: 12583592
 
 Streamlit-based web interface for the AI Coder application.
 """
@@ -14,8 +14,8 @@ import os
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from mcp.server import MCPServer
-from mcp.client import MCPClient
+from agent_messaging.server import AgentMessageServer
+from agent_messaging.client import AgentMessageClient
 from agents.code_agent import CodeAgent
 from agents.test_agent import TestAgent
 from agents.coordinator import CoordinatorAgent
@@ -23,6 +23,8 @@ from agents.planner_agent import PlannerAgent
 from agents.verifier_agent import VerifierAgent
 from utils.llm_client import LLMClient
 from tracking.usage_tracker import UsageTracker
+from mcp.multi_agent_mcp_manager import MultiAgentMCPManager
+from utils.prompt_storage import PromptStorage
 import json
 
 
@@ -31,7 +33,9 @@ if 'initialized' not in st.session_state:
     st.session_state.initialized = False
     st.session_state.usage_tracker = None
     st.session_state.coordinator = None
-    st.session_state.mcp_server = None
+    st.session_state.message_server = None
+    st.session_state.mcp_manager = None
+    st.session_state.prompt_storage = None
 
 
 def initialize_system():
@@ -66,11 +70,46 @@ def initialize_system():
         st.session_state.usage_tracker = usage_tracker
         print("[DEBUG] [OK] Usage tracker created")
         
-        # Create MCP server
-        print("[DEBUG] Creating MCP server...")
-        mcp_server = MCPServer()
-        st.session_state.mcp_server = mcp_server
-        print("[DEBUG] [OK] MCP server created")
+        # Create message server for agent-to-agent communication
+        print("[DEBUG] Creating message server...")
+        message_server = AgentMessageServer()
+        st.session_state.message_server = message_server
+        print("[DEBUG] [OK] Message server created")
+        
+        # Initialize MCP Manager for external tool access
+        print("[DEBUG] Initializing MCP Manager...")
+        mcp_manager = MultiAgentMCPManager()
+        st.session_state.mcp_manager = mcp_manager
+        
+        # Initialize all MCP servers (lifecycle management)
+        print("[DEBUG] Initializing MCP server connections...")
+        async def init_mcp_servers():
+            await mcp_manager.initialize_all_servers()
+        
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        loop.run_until_complete(init_mcp_servers())
+        loop.close()
+        
+        mcp_access = mcp_manager.get_mcp_access()
+        print("[DEBUG] [OK] MCP Manager initialized")
+        
+        # Initialize Prompt Storage and default prompt
+        print("[DEBUG] Initializing Prompt Storage...")
+        prompt_storage = PromptStorage(mcp_access)
+        st.session_state.prompt_storage = prompt_storage
+        
+        # Initialize default prompt asynchronously
+        async def init_default_prompt():
+            await prompt_storage._ensure_table_exists()
+            await prompt_storage.initialize_default_prompt()
+        
+        # Run initialization
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        loop.run_until_complete(init_default_prompt())
+        loop.close()
+        print("[DEBUG] [OK] Prompt Storage initialized with default prompt")
         
         # Create LLM clients for each agent
         print("[DEBUG] Creating LLM clients...")
@@ -85,20 +124,21 @@ def initialize_system():
         coordinator_llm = LLMClient(usage_tracker=usage_tracker, agent_id="coordinator")
         print("[DEBUG] [OK] Coordinator LLM client created")
         
-        # Create MCP clients
-        print("[DEBUG] Creating MCP clients...")
-        planner_mcp = MCPClient("planner_agent", mcp_server)
-        code_mcp = MCPClient("code_agent", mcp_server)
-        test_mcp = MCPClient("test_agent", mcp_server)
-        verifier_mcp = MCPClient("verifier_agent", mcp_server)
-        coordinator_mcp = MCPClient("coordinator", mcp_server)
-        print("[DEBUG] [OK] MCP clients created")
+        # Create message clients for agent-to-agent communication
+        print("[DEBUG] Creating message clients...")
+        planner_msg = AgentMessageClient("planner_agent", message_server)
+        code_msg = AgentMessageClient("code_agent", message_server)
+        test_msg = AgentMessageClient("test_agent", message_server)
+        verifier_msg = AgentMessageClient("verifier_agent", message_server)
+        coordinator_msg = AgentMessageClient("coordinator", message_server)
+        print("[DEBUG] [OK] Message clients created")
         
-        # Create agents
+        # Create agents (using BaseAgentV3 with MCP access)
         print("[DEBUG] Creating agents...")
         planner_agent = PlannerAgent(
             agent_id="planner_agent",
-            mcp_client=planner_mcp,
+            message_client=planner_msg,
+            mcp_access=mcp_access,
             llm_client=planner_llm,
             usage_tracker=usage_tracker
         )
@@ -106,7 +146,8 @@ def initialize_system():
         
         code_agent = CodeAgent(
             agent_id="code_agent",
-            mcp_client=code_mcp,
+            message_client=code_msg,
+            mcp_access=mcp_access,
             llm_client=code_llm,
             usage_tracker=usage_tracker
         )
@@ -114,7 +155,8 @@ def initialize_system():
         
         test_agent = TestAgent(
             agent_id="test_agent",
-            mcp_client=test_mcp,
+            message_client=test_msg,
+            mcp_access=mcp_access,
             llm_client=test_llm,
             usage_tracker=usage_tracker
         )
@@ -122,7 +164,8 @@ def initialize_system():
         
         verifier_agent = VerifierAgent(
             agent_id="verifier_agent",
-            mcp_client=verifier_mcp,
+            message_client=verifier_msg,
+            mcp_access=mcp_access,
             llm_client=verifier_llm,
             usage_tracker=usage_tracker
         )
@@ -130,7 +173,8 @@ def initialize_system():
         
         coordinator = CoordinatorAgent(
             agent_id="coordinator",
-            mcp_client=coordinator_mcp,
+            message_client=coordinator_msg,
+            mcp_access=mcp_access,
             llm_client=coordinator_llm,
             usage_tracker=usage_tracker
         )
@@ -214,65 +258,92 @@ def main():
                 st.rerun()
     
     # Main content area
-    tab1, tab2, tab3 = st.tabs(["📝 Code Generation", "📋 Example Project", "📈 Usage Report"])
+    tab1, tab2, tab3, tab4 = st.tabs(["📝 Code Generation", "📋 Example Project", "📈 Usage Report", "📚 Prompt History"])
     
     with tab1:
         st.header("Generate Code and Test Cases")
+        
+        # Check if a prompt was loaded from history
+        if 'loaded_prompt' in st.session_state and st.session_state.loaded_prompt:
+            loaded = st.session_state.loaded_prompt
+            default_project_name = loaded.get('project_name', 'Daily Routine Tracker')
+            default_description = loaded.get('description', '')
+            default_requirements = loaded.get('requirements', [])
+            st.success(f"✅ Loaded prompt: {default_project_name}")
+            if st.button("Clear Loaded Prompt"):
+                del st.session_state.loaded_prompt
+                st.rerun()
+        else:
+            default_project_name = "Daily Routine Tracker"
+            default_description = "A personalization software application that helps users track and optimize their daily routines and habits. Users can input their routines and the software provides personalized recommendations for improvements to help users optimize their daily schedules. The software also offers features like progress tracking and reminders to help users stay consistent with their routines."
+            default_requirements = []
         
         # Input form
         with st.form("generation_form"):
             project_name = st.text_input(
                 "Project Name",
-                value="Daily Routine Tracker",
+                value=default_project_name,
                 help="Enter the name of the project to generate"
             )
             
             description = st.text_area(
                 "Software Description",
                 height=150,
-                value="A personalization software application that helps users track and optimize their daily routines and habits. Users can input their routines and the software provides personalized recommendations for improvements to help users optimize their daily schedules. The software also offers features like progress tracking and reminders to help users stay consistent with their routines.",
+                value=default_description,
                 help="Provide a detailed description of the software application to generate"
             )
             
             st.subheader("Requirements List")
             st.info("💡 Default requirements include all FR1-FR6 and NFR1-NFR5. You can modify or add more requirements below.")
-            num_requirements = st.number_input("Number of Requirements", min_value=1, max_value=30, value=26)
+            
+            # Use loaded requirements if available, otherwise use defaults
+            if 'loaded_prompt' in st.session_state and st.session_state.loaded_prompt:
+                loaded_reqs = st.session_state.loaded_prompt.get('requirements', [])
+                num_requirements = st.number_input("Number of Requirements", min_value=1, max_value=30, value=len(loaded_reqs) if loaded_reqs else 26)
+            else:
+                num_requirements = st.number_input("Number of Requirements", min_value=1, max_value=30, value=26)
             
             requirements = []
-            default_requirements = [
-                "FR1.1: Users can create new routines (name, time, frequency, category)",
-                "FR1.2: Users can EDIT existing routines (CRITICAL - must be fully functional with proper UI)",
-                "FR1.3: Users can delete routines",
-                "FR1.4: Users can view all routines list",
-                "FR2.1: System generates optimization suggestions based on routine time distribution",
-                "FR2.2: System identifies conflicts or overlapping tasks",
-                "FR2.3: Suggestions MUST include reasoning (e.g., 'Tasks too concentrated in evening causes stress')",
-                "FR2.4: UI must display daily recommendations clearly and prominently",
-                "FR3.1: Users can mark routines as 'completed / not completed' for each day",
-                "FR3.2: System records completion history for each routine",
-                "FR3.3: System displays recent completion rates (7-day chart, 30-day statistics)",
-                "FR4.1: Users can set reminder times for routines",
-                "FR4.2: System sends reminders at specified times",
-                "FR4.3: System records reminder trigger timestamps",
-                "FR5.1: System saves routines, completion records, recommendation records",
-                "FR5.2: Data persists after system restart (file or database)",
-                "FR5.3: System must handle data read/write without corruption",
-                "FR6.1: UI must allow users to input software description and functional requirements",
-                "FR6.2: UI must provide 'Generate Code' button",
-                "FR6.3: UI must display generated executable code",
-                "FR6.4: UI must display corresponding test code",
-                "FR6.5: UI must display LLM API call count and token usage",
-                "NFR1: Generated code must be executable and implement at least part of FR1-FR5",
-                "NFR2: Generated file structure must be clear (e.g., /src, /tests, /ui, /data)",
-                "NFR3: System must use MCP as communication medium between multi-agents",
-                "NFR4: Response time for generated code should be < 10 seconds (can be relaxed based on LLM performance)",
-                "NFR5: Must record token usage, total tokens, and total API call count for each API call"
-            ]
+            # Get default requirements list
+            if 'loaded_prompt' in st.session_state and st.session_state.loaded_prompt:
+                loaded_reqs = st.session_state.loaded_prompt.get('requirements', [])
+                default_requirements_list = loaded_reqs if loaded_reqs else []
+            else:
+                default_requirements_list = [
+                    "FR1.1: Users can create new routines (name, time, frequency, category)",
+                    "FR1.2: Users can EDIT existing routines (CRITICAL - must be fully functional with proper UI)",
+                    "FR1.3: Users can delete routines",
+                    "FR1.4: Users can view all routines list",
+                    "FR2.1: System generates optimization suggestions based on routine time distribution",
+                    "FR2.2: System identifies conflicts or overlapping tasks",
+                    "FR2.3: Suggestions MUST include reasoning (e.g., 'Tasks too concentrated in evening causes stress')",
+                    "FR2.4: UI must display daily recommendations clearly and prominently",
+                    "FR3.1: Users can mark routines as 'completed / not completed' for each day",
+                    "FR3.2: System records completion history for each routine",
+                    "FR3.3: System displays recent completion rates (7-day chart, 30-day statistics)",
+                    "FR4.1: Users can set reminder times for routines",
+                    "FR4.2: System sends reminders at specified times",
+                    "FR4.3: System records reminder trigger timestamps",
+                    "FR5.1: System saves routines, completion records, recommendation records",
+                    "FR5.2: Data persists after system restart (file or database)",
+                    "FR5.3: System must handle data read/write without corruption",
+                    "FR6.1: UI must allow users to input software description and functional requirements",
+                    "FR6.2: UI must provide 'Generate Code' button",
+                    "FR6.3: UI must display generated executable code",
+                    "FR6.4: UI must display corresponding test code",
+                    "FR6.5: UI must display LLM API call count and token usage",
+                    "NFR1: Generated code must be executable and implement at least part of FR1-FR5",
+                    "NFR2: Generated file structure must be clear (e.g., /src, /tests, /ui, /data)",
+                    "NFR3: System must use MCP as communication medium between multi-agents",
+                    "NFR4: Response time for generated code should be < 10 seconds (can be relaxed based on LLM performance)",
+                    "NFR5: Must record token usage, total tokens, and total API call count for each API call"
+                ]
+            
             for i in range(int(num_requirements)):
                 req = st.text_input(
                     f"Requirement {i+1}",
                     key=f"req_{i}",
-                    value=default_requirements[i] if i < len(default_requirements) else ""
+                    value=default_requirements_list[i] if i < len(default_requirements_list) else ""
                 )
                 if req:
                     requirements.append(req)
@@ -363,6 +434,94 @@ def main():
             
             # Display detailed statistics
             st.json(stats)
+    
+    with tab4:
+        st.header("📚 Prompt History")
+        st.markdown("View and manage saved prompts. You can load a saved prompt to use for code generation.")
+        
+        if st.session_state.prompt_storage:
+            # Load prompts
+            async def load_prompts():
+                return await st.session_state.prompt_storage.get_all_prompts(limit=50)
+            
+            try:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                prompts = loop.run_until_complete(load_prompts())
+                loop.close()
+                
+                if prompts:
+                    st.info(f"Found {len(prompts)} saved prompt(s)")
+                    
+                    # Display prompts
+                    for prompt in prompts:
+                        with st.expander(f"📄 {prompt.get('project_name', 'Unknown')} - {prompt.get('created_at', 'Unknown date')}"):
+                            st.markdown(f"**Project Name:** {prompt.get('project_name', 'N/A')}")
+                            st.markdown(f"**Created:** {prompt.get('created_at', 'N/A')}")
+                            
+                            st.markdown("**Description:**")
+                            st.text_area(
+                                "Description",
+                                value=prompt.get('description', ''),
+                                height=100,
+                                key=f"desc_{prompt.get('id')}",
+                                disabled=True
+                            )
+                            
+                            st.markdown("**Requirements:**")
+                            requirements = prompt.get('requirements', [])
+                            for i, req in enumerate(requirements):
+                                st.text(f"{i+1}. {req}")
+                            
+                            if prompt.get('notes'):
+                                st.markdown(f"**Notes:** {prompt.get('notes')}")
+                            
+                            # Load button
+                            if st.button(f"📥 Load This Prompt", key=f"load_{prompt.get('id')}"):
+                                st.session_state.loaded_prompt = prompt
+                                st.success(f"Prompt loaded! Switch to 'Code Generation' tab to use it.")
+                                st.rerun()
+                else:
+                    st.info("No saved prompts yet. Prompts will be saved automatically when you generate code.")
+                    
+                    # Show default prompt if available
+                    async def load_default():
+                        return await st.session_state.prompt_storage.get_prompt_by_project_name("Daily Routine Tracker")
+                    
+                    try:
+                        loop = asyncio.new_event_loop()
+                        asyncio.set_event_loop(loop)
+                        default_prompt = loop.run_until_complete(load_default())
+                        loop.close()
+                        
+                        if default_prompt:
+                            st.subheader("📋 Default Prompt: Daily Routine Tracker")
+                            st.markdown("**Description:**")
+                            st.text_area(
+                                "Description",
+                                value=default_prompt.get('description', ''),
+                                height=100,
+                                key="default_desc",
+                                disabled=True
+                            )
+                            
+                            st.markdown("**Requirements:**")
+                            requirements = default_prompt.get('requirements', [])
+                            for i, req in enumerate(requirements):
+                                st.text(f"{i+1}. {req}")
+                            
+                            if st.button("📥 Use Default Prompt", key="load_default"):
+                                st.session_state.loaded_prompt = default_prompt
+                                st.success("Default prompt loaded! Switch to 'Code Generation' tab to use it.")
+                                st.rerun()
+                    except Exception as e:
+                        st.warning(f"Could not load default prompt: {e}")
+                        
+            except Exception as e:
+                st.error(f"Error loading prompts: {e}")
+                st.exception(e)
+        else:
+            st.warning("Prompt storage not initialized. Please restart the application.")
 
 
 if __name__ == "__main__":

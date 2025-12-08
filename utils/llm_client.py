@@ -1,7 +1,7 @@
 """
 LLM Client Wrapper
-Author: [Your Name]
-Student ID: [Your Student ID]
+Author: Jinghang Sun
+Student ID: 12583592
 
 This module provides a unified interface for interacting with different LLM providers.
 """

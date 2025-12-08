@@ -1,7 +1,7 @@
 """
 Main Entry Point for AI Coder
-Author: [Your Name]
-Student ID: [Your Student ID]
+Author: Jinghang Sun
+Student ID: 12583592
 
 This is the main entry point for the AI Coder application.
 It can be run as a Streamlit app or as a command-line tool.

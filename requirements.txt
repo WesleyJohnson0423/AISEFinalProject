@@ -12,8 +12,10 @@ python-dotenv>=1.0.0
 openai>=1.3.0
 anthropic>=0.7.0
 
-# MCP (Model Context Protocol) - using custom implementation
-# Note: MCP is a protocol, we'll implement it as a communication layer
+# MCP (Model Context Protocol) - Official Standard Implementation
+# Using JSON-RPC 2.0 as the base protocol (MCP standard)
+jsonrpc-async>=2.1.0
+jsonrpc-base>=2.1.0
 
 # Web UI
 streamlit>=1.28.0

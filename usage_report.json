@@ -1,67 +1,67 @@
 {
   "summary": {
     "total_api_calls": 3,
-    "total_tokens": 14959,
-    "total_prompt_tokens": 9550,
-    "total_completion_tokens": 5409,
-    "total_cost": 0.61104,
+    "total_tokens": 12839,
+    "total_prompt_tokens": 7368,
+    "total_completion_tokens": 5471,
+    "total_cost": 0.5493,
     "agent_stats": {
       "planner_agent": {
         "api_calls": 1,
-        "total_tokens": 1585,
-        "prompt_tokens": 770,
-        "completion_tokens": 815
+        "total_tokens": 2341,
+        "prompt_tokens": 1155,
+        "completion_tokens": 1186
       },
       "code_agent": {
         "api_calls": 1,
-        "total_tokens": 8882,
-        "prompt_tokens": 5539,
-        "completion_tokens": 3343
+        "total_tokens": 9203,
+        "prompt_tokens": 5924,
+        "completion_tokens": 3279
       },
       "test_agent": {
         "api_calls": 1,
-        "total_tokens": 4492,
-        "prompt_tokens": 3241,
-        "completion_tokens": 1251
+        "total_tokens": 1295,
+        "prompt_tokens": 289,
+        "completion_tokens": 1006
       }
     },
     "provider_stats": {
       "openai": {
         "api_calls": 3,
-        "total_tokens": 14959
+        "total_tokens": 12839
       }
     }
   },
   "detailed_records": [
     {
-      "timestamp": "2025-12-07T17:07:11.710773",
+      "timestamp": "2025-12-07T21:56:15.313540",
       "agent_id": "planner_agent",
       "provider": "openai",
       "model": "gpt-4o",
-      "prompt_tokens": 770,
-      "completion_tokens": 815,
-      "total_tokens": 1585,
-      "cost": 0.072
+      "prompt_tokens": 1155,
+      "completion_tokens": 1186,
+      "total_tokens": 2341,
+      "cost": 0.10580999999999999
     },
     {
-      "timestamp": "2025-12-07T17:07:35.938914",
+      "timestamp": "2025-12-07T21:56:38.852214",
       "agent_id": "code_agent",
       "provider": "openai",
       "model": "gpt-4o",
-      "prompt_tokens": 5539,
-      "completion_tokens": 3343,
-      "total_tokens": 8882,
-      "cost": 0.36674999999999996
+      "prompt_tokens": 5924,
+      "completion_tokens": 3279,
+      "total_tokens": 9203,
+      "cost": 0.37446
     },
     {
-      "timestamp": "2025-12-07T17:07:48.235517",
+      "timestamp": "2025-12-07T21:56:48.136423",
       "agent_id": "test_agent",
       "provider": "openai",
       "model": "gpt-4o",
-      "prompt_tokens": 3241,
-      "completion_tokens": 1251,
-      "total_tokens": 4492,
-      "cost": 0.17229
+      "prompt_tokens": 289,
+      "completion_tokens": 1006,
+      "total_tokens": 1295,
+      "cost": 0.06903
     }
   ]
 }

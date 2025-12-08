@@ -1,10 +1,14 @@
 """
-MCP Client Implementation
-Author: [Your Name]
-Student ID: [Your Student ID]
+Agent Message Client (Legacy - moved to agent_messaging/)
+Author: Jinghang Sun
+Student ID: 12583592
 
-This module implements the MCP client that agents use to communicate
-with the MCP server.
+DEPRECATED: This module has been moved to agent_messaging/client.py
+Please use: from agent_messaging import AgentMessageClient
+
+This module was originally named "MCP Client" but it's actually for
+agent-to-agent communication, not MCP (Model Context Protocol).
+MCP is used for agents to access external tools, not for agent communication.
 """
 
 from typing import Dict, Any, Optional

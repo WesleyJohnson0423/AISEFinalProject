@@ -1,7 +1,7 @@
 """
 LLM Usage Tracking Module
-Author: [Your Name]
-Student ID: [Your Student ID]
+Author: Jinghang Sun
+Student ID: 12583592
 """
 
 from .usage_tracker import UsageTracker

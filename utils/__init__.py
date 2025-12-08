@@ -1,7 +1,7 @@
 """
 Utility modules
-Author: [Your Name]
-Student ID: [Your Student ID]
+Author: Jinghang Sun
+Student ID: 12583592
 """
 
 from .llm_client import LLMClient

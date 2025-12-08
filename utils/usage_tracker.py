@@ -1,7 +1,7 @@
 """
 Re-export UsageTracker for convenience
-Author: [Your Name]
-Student ID: [Your Student ID]
+Author: Jinghang Sun
+Student ID: 12583592
 """
 
 from tracking.usage_tracker import UsageTracker

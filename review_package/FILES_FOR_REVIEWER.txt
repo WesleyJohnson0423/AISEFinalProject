@@ -1,0 +1,146 @@
+========================================
+Multi-Agent System with MCP - 评审文件清单
+========================================
+
+本项目实现了多智能体系统，其中Agent通过MCP（Model Context Protocol）访问外部工具。
+
+========================================
+核心文件（必须查看）
+========================================
+
+【MCP实现 - 证明使用了MCP标准】
+1. mcp/protocol_v2.py
+   - JSON-RPC 2.0格式
+   - MCPTool, MCPResource定义
+   - 行数：214行
+
+2. mcp/server_v2.py
+   - 实现标准方法：tools/list (143行), tools/call (148行), resources/list (177行)
+   - JSON-RPC 2.0协议
+   - 行数：341行
+
+3. mcp/client_v2.py
+   - MCP客户端实现
+   - 支持call_tool(), list_tools()等方法
+   - 行数：183行
+
+4. mcp/external_servers/filesystem_server.py
+   - Filesystem MCP服务器
+   - 工具：filesystem/read_file, filesystem/write_file, filesystem/list_directory
+   - 行数：163行
+
+5. mcp/external_servers/database_server.py
+   - Database MCP服务器
+   - 工具：database/execute_query, database/get_schema
+   - 行数：141行
+
+6. mcp/external_servers/sentry_server.py
+   - Sentry MCP服务器
+   - 工具：sentry/get_issues, sentry/get_issue_details
+   - 行数：131行
+
+7. mcp/external_servers/github_server.py
+   - GitHub MCP服务器
+   - 工具：github/get_file, github/search_code, github/list_files
+   - 行数：186行
+
+【Agent使用MCP - 证明Agent通过MCP访问外部工具】
+8. mcp/multi_agent_mcp_manager.py
+   - 初始化所有外部MCP服务器
+   - 为Agent提供访问层
+   - 行数：113行
+
+9. mcp/agent_mcp_access.py
+   - Agent访问外部工具的接口
+   - 提供read_file(), query_database()等方法
+   - 行数：201行
+
+10. agents/base_agent_v2.py
+    - Agent基类，支持通过MCP访问外部工具
+    - 展示Agent如何使用MCP
+    - 行数：89行
+
+11. example_agents_with_external_mcp.py ⭐ 最重要
+    - 完整示例：多个Agent使用MCP访问外部工具
+    - 可直接运行查看效果
+    - 行数：216行
+
+【Multi-Agent System - 证明是多智能体系统】
+12. agents/coordinator.py
+    - 协调器Agent，协调多个Agent完成任务
+    - 展示多Agent协作工作流
+    - 行数：185行
+
+13. agents/code_agent.py
+    - 代码生成Agent（专门化Agent）
+    - 行数：约400行
+
+14. agents/test_agent.py
+    - 测试生成Agent（专门化Agent）
+    - 行数：约300行
+
+15. agents/planner_agent.py
+    - 规划Agent（专门化Agent）
+    - 行数：约200行
+
+16. agents/verifier_agent.py
+    - 验证Agent（专门化Agent）
+    - 行数：约200行
+
+========================================
+文档文件（推荐查看）
+========================================
+
+17. MULTI_AGENT_MCP_ARCHITECTURE.md
+    - 详细架构说明
+    - 展示Agent如何通过MCP访问外部工具
+
+18. FOR_REVIEWER.md
+    - 评审指南
+
+========================================
+快速评审路径（5分钟）
+========================================
+
+如果时间有限，只看这5个文件：
+
+1. example_agents_with_external_mcp.py ⭐
+   - 完整示例，展示所有功能
+
+2. mcp/multi_agent_mcp_manager.py
+   - MCP管理器，初始化所有外部服务器
+
+3. agents/base_agent_v2.py
+   - Agent如何使用MCP
+
+4. mcp/external_servers/filesystem_server.py
+   - 外部MCP服务器示例
+
+5. MULTI_AGENT_MCP_ARCHITECTURE.md
+   - 架构说明
+
+========================================
+关键检查点
+========================================
+
+✅ Multi-Agent System证据：
+   - 多个专门化Agent（Planner, Code, Test, Verifier, Coordinator）
+   - Coordinator协调多个Agent协作完成任务
+   - 查看：agents/coordinator.py
+
+✅ MCP使用证据：
+   - 实现了标准MCP方法（tools/list, tools/call）
+   - 使用JSON-RPC 2.0格式
+   - 查看：mcp/server_v2.py 第143-185行
+
+✅ Agent通过MCP访问外部工具：
+   - Agent调用read_file(), query_database()等方法
+   - 这些方法通过MCP访问外部服务器
+   - 查看：example_agents_with_external_mcp.py
+
+========================================
+运行示例
+========================================
+
+python example_agents_with_external_mcp.py
+

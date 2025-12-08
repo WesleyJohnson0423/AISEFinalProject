@@ -1,10 +1,14 @@
 """
-MCP Protocol Definition
-Author: [Your Name]
-Student ID: [Your Student ID]
+Agent Message Protocol (Legacy - moved to agent_messaging/)
+Author: Jinghang Sun
+Student ID: 12583592
 
-This module defines the Model Context Protocol (MCP) message formats
-for communication between agents in the multi-agent system.
+DEPRECATED: This module has been moved to agent_messaging/protocol.py
+Please use: from agent_messaging import AgentMessage, AgentRequest, AgentResponse
+
+This module was originally named "MCP Protocol" but it's actually for
+agent-to-agent communication, not MCP (Model Context Protocol).
+MCP is used for agents to access external tools, not for agent communication.
 """
 
 from typing import Any, Dict, Optional, List

@@ -4,15 +4,18 @@ Author: Jinghang Sun
 Student ID: 12583592
 
 This agent coordinates the workflow between code generation and test generation agents.
+Uses BaseAgentV3 for consistency (MCP access available if needed).
 """
 
 from typing import Dict, Any, Optional
-from .base_agent import BaseAgent
+from .base_agent_v3 import BaseAgentV3
+from utils.prompt_storage import PromptStorage
 
 
-class CoordinatorAgent(BaseAgent):
+class CoordinatorAgent(BaseAgentV3):
     """
     Agent that coordinates the multi-agent workflow
+    Uses BaseAgentV3 for consistency (MCP access available for future use)
     """
     
     def __init__(self, *args, **kwargs):
@@ -21,6 +24,8 @@ class CoordinatorAgent(BaseAgent):
         self.code_agent_id = "code_agent"
         self.test_agent_id = "test_agent"
         self.verifier_agent_id = "verifier_agent"
+        # Initialize prompt storage
+        self.prompt_storage = PromptStorage(self.mcp_access)
     
     async def handle_generate_application(self, params: Dict[str, Any], sender: str) -> Dict[str, Any]:
         """
@@ -57,6 +62,23 @@ class CoordinatorAgent(BaseAgent):
         Returns:
             Dictionary containing generated code and tests
         """
+        # Save user prompt to database using MCP
+        try:
+            await self.prompt_storage._ensure_table_exists()
+            save_result = await self.prompt_storage.save_prompt(
+                project_name=project_name,
+                description=description,
+                requirements=requirements,
+                notes=f"Generated via multi-agent system"
+            )
+            if save_result.get('success'):
+                print(f"[Coordinator] Prompt saved successfully for project: {project_name}")
+            else:
+                print(f"[Coordinator] Warning: Failed to save prompt: {save_result.get('error')}")
+        except Exception as e:
+            print(f"[Coordinator] Warning: Error saving prompt: {e}")
+            # Continue even if saving fails
+        
         # Step 1: Planning Phase - Planner Agent analyzes requirements
         await self.send_notification("task_started", {
             "task": "planning",

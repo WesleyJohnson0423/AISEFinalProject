@@ -4,18 +4,20 @@ Author: Jinghang Sun
 Student ID: 12583592
 
 This agent verifies that generated code is executable and complete.
+Uses MCP (Model Context Protocol) for external file operations.
 """
 
 from typing import Dict, Any
-from .base_agent import BaseAgent
+from .base_agent_v3 import BaseAgentV3
 import os
 import ast
 import re
 
 
-class VerifierAgent(BaseAgent):
+class VerifierAgent(BaseAgentV3):
     """
     Agent specialized in verifying code quality and executability
+    Uses MCP for file operations (read through filesystem MCP server)
     """
     
     async def handle_verify_code(self, params: Dict[str, Any], sender: str) -> Dict[str, Any]:
@@ -53,16 +55,29 @@ class VerifierAgent(BaseAgent):
         warnings = []
         verified_files = []
         
-        # Check each code file
+        # Check each code file using MCP filesystem server
         for filepath, full_path in code_files.items():
-            if not os.path.exists(full_path):
-                issues.append(f"File not found: {filepath}")
-                continue
+            # Try to read file via MCP to check if it exists
+            try:
+                result = await self.read_file(full_path)
+                content = result.get('content', '')
+                if not content:
+                    issues.append(f"File is empty or could not be read: {filepath}")
+                    continue
+            except Exception as e:
+                # Fallback: try direct file read
+                try:
+                    if not os.path.exists(full_path):
+                        issues.append(f"File not found: {filepath}")
+                        continue
+                    with open(full_path, 'r', encoding='utf-8') as f:
+                        content = f.read()
+                except Exception as fallback_error:
+                    issues.append(f"Error reading {filepath}: {str(e)}, fallback also failed: {str(fallback_error)}")
+                    continue
             
             # Read and check the file
             try:
-                with open(full_path, 'r', encoding='utf-8') as f:
-                    content = f.read()
                 
                 # Check if it's a Python file
                 if filepath.endswith('.py'):

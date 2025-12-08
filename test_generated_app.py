@@ -1,7 +1,7 @@
 """
 Quick test script for generated applications
-Author: [Your Name]
-Student ID: [Your Student ID]
+Author: Jinghang Sun
+Student ID: 12583592
 
 This script helps quickly test generated applications.
 """

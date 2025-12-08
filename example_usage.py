@@ -1,7 +1,7 @@
 """
 Example Usage Script
-Author: [Your Name]
-Student ID: [Your Student ID]
+Author: Jinghang Sun
+Student ID: 12583592
 
 This script demonstrates how to use the AI Coder system programmatically.
 """
@@ -13,8 +13,8 @@ import os
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from mcp.server import MCPServer
-from mcp.client import MCPClient
+from agent_messaging.server import AgentMessageServer
+from agent_messaging.client import AgentMessageClient
 from agents.code_agent import CodeAgent
 from agents.test_agent import TestAgent
 from agents.coordinator import CoordinatorAgent
@@ -22,6 +22,7 @@ from agents.planner_agent import PlannerAgent
 from agents.verifier_agent import VerifierAgent
 from utils.llm_client import LLMClient
 from tracking.usage_tracker import UsageTracker
+from mcp.multi_agent_mcp_manager import MultiAgentMCPManager
 
 
 async def main():
@@ -32,8 +33,19 @@ async def main():
     # Create usage tracker
     usage_tracker = UsageTracker()
     
-    # Create MCP server
-    mcp_server = MCPServer()
+    # Create message server for agent-to-agent communication
+    message_server = AgentMessageServer()
+    
+    # Initialize MCP Manager for external tool access
+    print("Initializing MCP Manager...")
+    mcp_manager = MultiAgentMCPManager()
+    
+    # Initialize all MCP servers (lifecycle management)
+    print("Initializing MCP server connections...")
+    await mcp_manager.initialize_all_servers()
+    
+    mcp_access = mcp_manager.get_mcp_access()
+    print("MCP Manager initialized")
     
     # Create LLM clients
     planner_llm = LLMClient(usage_tracker=usage_tracker, agent_id="planner_agent")
@@ -42,45 +54,50 @@ async def main():
     verifier_llm = LLMClient(usage_tracker=usage_tracker, agent_id="verifier_agent")
     coordinator_llm = LLMClient(usage_tracker=usage_tracker, agent_id="coordinator")
     
-    # Create MCP clients
-    planner_mcp = MCPClient("planner_agent", mcp_server)
-    code_mcp = MCPClient("code_agent", mcp_server)
-    test_mcp = MCPClient("test_agent", mcp_server)
-    verifier_mcp = MCPClient("verifier_agent", mcp_server)
-    coordinator_mcp = MCPClient("coordinator", mcp_server)
+    # Create message clients for agent-to-agent communication
+    planner_msg = AgentMessageClient("planner_agent", message_server)
+    code_msg = AgentMessageClient("code_agent", message_server)
+    test_msg = AgentMessageClient("test_agent", message_server)
+    verifier_msg = AgentMessageClient("verifier_agent", message_server)
+    coordinator_msg = AgentMessageClient("coordinator", message_server)
     
-    # Create agents
+    # Create agents (using BaseAgentV3 with MCP access)
     planner_agent = PlannerAgent(
         agent_id="planner_agent",
-        mcp_client=planner_mcp,
+        message_client=planner_msg,
+        mcp_access=mcp_access,
         llm_client=planner_llm,
         usage_tracker=usage_tracker
     )
     
     code_agent = CodeAgent(
         agent_id="code_agent",
-        mcp_client=code_mcp,
+        message_client=code_msg,
+        mcp_access=mcp_access,
         llm_client=code_llm,
         usage_tracker=usage_tracker
     )
     
     test_agent = TestAgent(
         agent_id="test_agent",
-        mcp_client=test_mcp,
+        message_client=test_msg,
+        mcp_access=mcp_access,
         llm_client=test_llm,
         usage_tracker=usage_tracker
     )
     
     verifier_agent = VerifierAgent(
         agent_id="verifier_agent",
-        mcp_client=verifier_mcp,
+        message_client=verifier_msg,
+        mcp_access=mcp_access,
         llm_client=verifier_llm,
         usage_tracker=usage_tracker
     )
     
     coordinator = CoordinatorAgent(
         agent_id="coordinator",
-        mcp_client=coordinator_mcp,
+        message_client=coordinator_msg,
+        mcp_access=mcp_access,
         llm_client=coordinator_llm,
         usage_tracker=usage_tracker
     )

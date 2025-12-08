@@ -1,7 +1,7 @@
 """
 LLM Usage Tracker
-Author: [Your Name]
-Student ID: [Your Student ID]
+Author: Jinghang Sun
+Student ID: 12583592
 
 This module tracks and reports LLM usage including API calls and token usage.
 """

@@ -1,7 +1,7 @@
 """
 Configuration file for AI Coder project
-Author: [Your Name]
-Student ID: [Your Student ID]
+Author: Jinghang Sun
+Student ID: 12583592
 """
 
 import os
